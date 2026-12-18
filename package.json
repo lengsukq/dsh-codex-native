@@ -1,0 +1,65 @@
+{
+  "name": "dsh-codex-native",
+  "version": "0.2.0",
+  "type": "module",
+  "main": "bundle.js",
+  "files": [
+    "index.js",
+    "rpc.js",
+    "adapter.js",
+    "quota.js",
+    "install.js",
+    "codex.yml",
+    "headless.yml",
+    "search.yml",
+    "dsh-codex",
+    "TESTING.md",
+    "fixtures",
+    "test",
+    "bundle.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale",
+    "docs/models.zh.png",
+    "LICENSE"
+  ],
+  "bin": {
+    "dsh-codex-quota": "quota.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "private": true,
+  "description": "Codex · ChatGPT — 沿用本机 Codex 登录，在模型菜单中显示或隐藏可用模型。",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [],
+      "platform": "web"
+    }
+  },
+  "exports": {
+    ".": "./bundle.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.20.1"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lengsukq/dsh-codex-native.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lengsukq/dsh-codex-native/issues"
+  },
+  "homepage": "https://github.com/lengsukq/dsh-codex-native#readme"
+}

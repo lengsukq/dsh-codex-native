@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-codex-native
+      name: ./index.js

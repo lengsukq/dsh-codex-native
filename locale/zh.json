@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Codex · ChatGPT",
+    "description": "沿用本机 Codex 登录，在模型菜单中显示或隐藏可用模型。",
+    "detail": "locale/zh.md"
+  }
+}

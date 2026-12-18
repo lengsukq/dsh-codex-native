@@ -1,0 +1,7 @@
+- insert:
+    - id: codex-optional-exa-search
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: exa
+        transport: streamable-http
+        url: 'https://mcp.exa.ai/mcp?tools=web_search_exa'

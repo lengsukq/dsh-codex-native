@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+case "${1:-web}" in
+  quota) exec node "$root/quota.js" ;;
+  models) exec node "$root/quota.js" --models ;;
+  setup) shift; exec node "$root/install.js" "$@" ;;
+  web|headless) profile=${1:-web}; if [ "$#" -gt 0 ]; then shift; fi ;;
+  *) echo "Usage: dsh-codex web|headless|quota|models|setup [args...]" >&2; exit 2 ;;
+esac
+overlay="$root/selected.local.yml"
+if [ ! -f "$overlay" ]; then
+  echo 'Run ./dsh-codex setup first' >&2
+  exit 1
+fi
+profile_patch="${DSH_HOME:-$HOME/.dsh}/profiles/$profile/cordis.patch.yml"
+if { [ -f "${profile_patch%/*}/package.json" ] && grep -Fq '"dsh-codex-native"' "${profile_patch%/*}/package.json"; } ||
+   { [ -f "$profile_patch" ] && grep -Fq "$root/index.js" "$profile_patch"; }; then
+  overlay="$root/model.local.yml"
+  if [ ! -f "$overlay" ]; then
+    echo 'Run ./dsh-codex setup first' >&2
+    exit 1
+  fi
+fi
+exec dsh "$profile" --patch "$overlay" "$@"

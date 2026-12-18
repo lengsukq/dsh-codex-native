@@ -1,0 +1,11 @@
+node_modules/
+*.local.yml
+*.tgz
+.DS_Store
+.env
+.env.*
+*.log
+*.pem
+*.key
+auth.json
+coverage/

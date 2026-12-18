@@ -1,0 +1,8 @@
+- insert:
+    - id: dsh-codex-native
+      name: ./index.js
+- id: agent-default-model
+  config:
+    provider: codex
+    model: gpt-6-luna
+    reasoningEffort: low
