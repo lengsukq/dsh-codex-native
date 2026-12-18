@@ -17,6 +17,20 @@ for await (const line of createInterface({ input: process.stdin })) {
   let result = {}
   if (method === 'account/read')
     result = { account: { type: mode === 'key' ? 'apiKey' : 'chatgpt' } }
+  if (method === 'model/list') {
+    result = { data: [{
+      id: 'gpt-6-luna', model: 'gpt-6-luna', displayName: 'GPT-6-Luna',
+      supportedReasoningEfforts: [{ reasoningEffort: 'low', description: 'Low' }],
+      defaultReasoningEffort: 'low',
+    }] }
+  }
+  if (method === 'account/rateLimits/read') {
+    result = { rateLimits: {
+      primary: { windowDurationMins: 300, usedPercent: 18, resetsAt: 1797600000 },
+      secondary: mode === 'quota-partial' ? null
+        : { windowDurationMins: 10080, usedPercent: 24, resetsAt: 1797800000 },
+    } }
+  }
   if (method === 'thread/start') {
     if (
       !p.isolatedDynamicTools ||

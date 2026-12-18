@@ -28,6 +28,9 @@ window.__ModuleLoader__.load({
       minimal: '最低',
       none: '关闭',
       chooseFailed: '切换失败，请重试',
+      quota: 'Codex 剩余额度',
+      resets: '重置时间',
+      quotaMissing: '未返回额度或重置时间',
 
       heading: '模型可见性',
       all: '全部显示',
@@ -62,6 +65,9 @@ window.__ModuleLoader__.load({
       minimal: 'Minimal',
       none: 'Off',
       chooseFailed: 'Could not change model. Try again.',
+      quota: 'Codex remaining quota',
+      resets: 'Resets',
+      quotaMissing: 'Quota or reset time not reported',
 
       heading: 'Model visibility',
       all: 'Show all',
@@ -96,22 +102,116 @@ window.__ModuleLoader__.load({
     .dcx footer{margin-top:16px;justify-content:flex-end}
   `
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.models', 'configForms'],
+      inject: ['slots', 'locale', 'remote', 'remote.models', 'configForms', 'connection'],
       apply(ctx) {
         const form = ctx.configForms.get(key)
         ctx.effect(() => ctx.locale.register(key, { zh, en }))
         const subscribe = (fn) => form.subscribe(fn)
         const snapshot = () => form.getSnapshot()
         function Shortcut({ t, controller, available }) {
-          const prefs = useSyncExternalStore(subscribe, snapshot)
-          if (!prefs.value?.quickControls || !available) return null
-          return h(Picker, { t, directory: controller() })
+          if (!available) return null
+          return h(CodexControls, { t, directory: controller() })
         }
-        function Picker({ t, directory }) {
+        function CodexControls({ t, directory }) {
+          const prefs = useSyncExternalStore(subscribe, snapshot)
           const record = useSyncExternalStore(
             (fn) => directory.store.subscribe(fn),
             () => directory.store.getSnapshot(),
           )
+          if (record.current?.provider !== 'codex') return null
+          return h(
+            'span',
+            { style: { display: 'inline-flex', alignItems: 'center', gap: 4 } },
+            h(Quota, { t }),
+            prefs.value?.quickControls && h(Picker, { t, directory, record }),
+          )
+        }
+        function Quota({ t }) {
+          const [quota, setQuota] = useState(null)
+          const [open, setOpen] = useState(false)
+          const [loading, setLoading] = useState(true)
+          const anchor = useRef(null)
+          const panel = useRef(null)
+          const currentRequest = useRef(null)
+          async function refresh() {
+            currentRequest.current?.abort()
+            const request = new AbortController()
+            currentRequest.current = request
+            setLoading(true)
+            try {
+              const result = await ctx.connection.rpc.call(
+                '/api', 'codexQuota/read', { args: {} }, request.signal,
+              )
+              if (!request.signal.aborted) setQuota(result?.ok ? result.value : null)
+            } catch {
+              if (!request.signal.aborted) setQuota(null)
+            } finally {
+              if (!request.signal.aborted) setLoading(false)
+            }
+          }
+          useEffect(() => {
+            refresh()
+            const timer = setInterval(() => {
+              if (document.visibilityState === 'visible') refresh()
+            }, 60_000)
+            return () => {
+              clearInterval(timer)
+              currentRequest.current?.abort()
+            }
+          }, [])
+          function toggle() {
+            const node = panel.current
+            if (node.matches(':popover-open')) {
+              node.hidePopover()
+              return
+            }
+            node.showPopover()
+            const r = anchor.current.getBoundingClientRect()
+            node.style.left = Math.max(8, Math.min(innerWidth - node.offsetWidth - 8, r.left)) + 'px'
+            node.style.top = (r.top > node.offsetHeight + 12
+              ? r.top - node.offsetHeight - 8
+              : r.bottom + 8) + 'px'
+            refresh()
+          }
+          const value = (window) => Number.isFinite(window?.remainingPercent)
+            ? Math.round(window.remainingPercent) + '%'
+            : '—'
+          const row = (label, window) => h(
+            'div', { style: { marginTop: 6 } },
+            h('strong', null, label + ' ' + value(window)), ' · ',
+            window?.resetsAt
+              ? t('resets') + ': ' + new Date(window.resetsAt * 1_000).toLocaleString()
+              : t('quotaMissing'),
+          )
+          return h(
+            'span', { style: { display: 'inline-flex' } },
+            h('style', null, `
+              .dcx-quota-trigger {color:inherit;background:transparent;border:0;border-radius:8px;padding:5px 7px;font:inherit;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+              .dcx-quota-trigger:hover {background:color-mix(in srgb,currentColor 8%,transparent)}
+              .dcx-quota-trigger:focus-visible {outline:2px solid #2089ff;outline-offset:2px}
+              .dcx-quota {position:fixed;inset:auto;margin:0;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;border-radius:14px;background:light-dark(white,#252629);color:light-dark(#27282c,#f6f6f7);border:1px solid color-mix(in srgb,currentColor 12%,transparent);box-shadow:0 7px 28px #0002;padding:10px 13px;font-size:13px}
+            `),
+            h('button', {
+              ref: anchor,
+              type: 'button',
+              className: 'dcx-quota-trigger',
+              title: t('quota'),
+              'aria-expanded': open,
+              'aria-label': t('quota') + ': 5h ' + value(quota?.fiveHours) + ' · Week ' + value(quota?.week),
+              onClick: toggle,
+            }, '5h ' + value(quota?.fiveHours) + ' · Week ' + value(quota?.week)),
+            h('div', {
+              ref: panel, className: 'dcx-quota', popover: 'auto', role: 'dialog',
+              'aria-label': t('quota'), onToggle: (event) => setOpen(event.newState === 'open'),
+              onKeyDown: (event) => { if (event.key !== 'Escape') event.stopPropagation() },
+            },
+            h('div', { 'aria-live': 'polite', 'aria-busy': loading },
+              row('5h', quota?.fiveHours),
+              row('Week', quota?.week),
+            )),
+          )
+        }
+        function Picker({ t, directory, record }) {
           const anchor = useRef(null),
             panel = useRef(null),
             drag = useRef(false)
