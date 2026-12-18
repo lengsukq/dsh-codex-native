@@ -44,6 +44,12 @@ test('only asks for the official method, coalesces requests, and discards an exp
   await read()
   assert.equal(calls, 1)
   now++
-  assert.deepEqual(await read(), { fiveHours: null, week: null })
+  assert.deepEqual(await read(), { fiveHours: null, week: null, status: 'unavailable' })
   assert.equal(calls, 2)
+  now += 2999
+  await read()
+  assert.equal(calls, 2)
+  now++
+  await read()
+  assert.equal(calls, 3)
 })

@@ -3,7 +3,8 @@ import { usingClient } from './rpc.js'
 const FIVE_HOURS = 300
 const ONE_WEEK = 10080
 const CACHE_FOR_MS = 30_000
-const REQUEST_TIMEOUT_MS = 8_000
+const REQUEST_TIMEOUT_MS = 35_000
+const RETRY_AFTER_MS = 3_000
 
 export function quotaWindows(response) {
   const snapshot = response?.rateLimits
@@ -37,8 +38,12 @@ export function createQuotaReader(read = usingClient, now = Date.now, lifetime) 
       pending = Promise.resolve().then(() => read(
         async (client) => quotaWindows(await client.call('account/rateLimits/read', {})),
         signal,
-      )).catch(() => ({ fiveHours: null, week: null })).finally(() => {
+      )).then((result) => {
         expiresAt = now() + CACHE_FOR_MS
+        return result
+      }, () => {
+        expiresAt = now() + RETRY_AFTER_MS
+        return { fiveHours: null, week: null, status: timeout.aborted ? 'timeout' : 'unavailable' }
       })
     }
     return pending

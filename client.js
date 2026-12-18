@@ -31,6 +31,9 @@ window.__ModuleLoader__.load({
       quota: 'Codex 剩余额度',
       resets: '重置时间',
       quotaMissing: '未返回额度或重置时间',
+      quotaLoading: '正在查询 Codex 额度…',
+      quotaTimeout: '额度查询超时，点此重试',
+      quotaUnavailable: '暂时无法查询额度，点此重试',
 
       heading: '模型可见性',
       all: '全部显示',
@@ -68,6 +71,9 @@ window.__ModuleLoader__.load({
       quota: 'Codex remaining quota',
       resets: 'Resets',
       quotaMissing: 'Quota or reset time not reported',
+      quotaLoading: 'Checking Codex quota…',
+      quotaTimeout: 'Quota lookup timed out. Retry',
+      quotaUnavailable: 'Quota lookup unavailable. Retry',
 
       heading: 'Model visibility',
       all: 'Show all',
@@ -126,6 +132,28 @@ window.__ModuleLoader__.load({
             prefs.value?.quickControls && h(Picker, { t, directory, record }),
           )
         }
+        function QuotaRing({ quota }) {
+          function ring(radius, window, opacity) {
+            const remaining = window?.remainingPercent
+            const hasValue = Number.isFinite(remaining)
+            const position = { cx: 12, cy: 12, r: radius, pathLength: 100 }
+            return h('g', null,
+              h('circle', { ...position, opacity: 0.2, strokeDasharray: hasValue ? undefined : '3 5' }),
+              hasValue && remaining > 0 && h('circle', {
+                ...position,
+                opacity,
+                strokeLinecap: remaining < 100 ? 'round' : undefined,
+                strokeDasharray: remaining < 100 ? remaining + ' 100' : undefined,
+                transform: 'rotate(-90 12 12)',
+              }),
+            )
+          }
+          return h('svg', {
+            width: 22, height: 22, viewBox: '0 0 24 24',
+            fill: 'none', stroke: 'currentColor', strokeWidth: 1.9,
+            'aria-hidden': true, focusable: false,
+          }, ring(9.5, quota?.fiveHours, 1), ring(6, quota?.week, 0.72))
+        }
         function Quota({ t }) {
           const [quota, setQuota] = useState(null)
           const [open, setOpen] = useState(false)
@@ -142,9 +170,9 @@ window.__ModuleLoader__.load({
               const result = await ctx.connection.rpc.call(
                 '/api', 'codexQuota/read', { args: {} }, request.signal,
               )
-              if (!request.signal.aborted) setQuota(result?.ok ? result.value : null)
+              if (!request.signal.aborted) setQuota(result?.ok ? result.value : { status: 'unavailable' })
             } catch {
-              if (!request.signal.aborted) setQuota(null)
+              if (!request.signal.aborted) setQuota({ status: 'unavailable' })
             } finally {
               if (!request.signal.aborted) setLoading(false)
             }
@@ -186,8 +214,8 @@ window.__ModuleLoader__.load({
           return h(
             'span', { style: { display: 'inline-flex' } },
             h('style', null, `
-              .dcx-quota-trigger {color:inherit;background:transparent;border:0;border-radius:8px;padding:5px 7px;font:inherit;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
-              .dcx-quota-trigger:hover {background:color-mix(in srgb,currentColor 8%,transparent)}
+              .dcx-quota-trigger {display:inline-grid;place-items:center;width:34px;height:34px;flex:none;color:inherit;background:transparent;border:0;border-radius:50%;padding:0;cursor:pointer}
+              .dcx-quota-trigger:hover,.dcx-quota-trigger[aria-expanded=true] {background:color-mix(in srgb,currentColor 8%,transparent)}
               .dcx-quota-trigger:focus-visible {outline:2px solid #2089ff;outline-offset:2px}
               .dcx-quota {position:fixed;inset:auto;margin:0;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;border-radius:14px;background:light-dark(white,#252629);color:light-dark(#27282c,#f6f6f7);border:1px solid color-mix(in srgb,currentColor 12%,transparent);box-shadow:0 7px 28px #0002;padding:10px 13px;font-size:13px}
             `),
@@ -195,19 +223,21 @@ window.__ModuleLoader__.load({
               ref: anchor,
               type: 'button',
               className: 'dcx-quota-trigger',
-              title: t('quota'),
+              title: t('quota') + ': 5h ' + value(quota?.fiveHours) + ' · Week ' + value(quota?.week),
               'aria-expanded': open,
               'aria-label': t('quota') + ': 5h ' + value(quota?.fiveHours) + ' · Week ' + value(quota?.week),
               onClick: toggle,
-            }, '5h ' + value(quota?.fiveHours) + ' · Week ' + value(quota?.week)),
+            }, h(QuotaRing, { quota })),
             h('div', {
               ref: panel, className: 'dcx-quota', popover: 'auto', role: 'dialog',
               'aria-label': t('quota'), onToggle: (event) => setOpen(event.newState === 'open'),
               onKeyDown: (event) => { if (event.key !== 'Escape') event.stopPropagation() },
             },
             h('div', { 'aria-live': 'polite', 'aria-busy': loading },
-              row('5h', quota?.fiveHours),
-              row('Week', quota?.week),
+              loading && !quota ? h('div', null, t('quotaLoading')) :
+                quota?.status ? h('button', { type: 'button', onClick: refresh, disabled: loading },
+                  loading ? t('quotaLoading') : t(quota.status === 'timeout' ? 'quotaTimeout' : 'quotaUnavailable'),
+                ) : h('div', null, row('5h', quota?.fiveHours), row('Week', quota?.week)),
             )),
           )
         }
