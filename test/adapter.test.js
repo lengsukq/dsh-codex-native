@@ -124,3 +124,49 @@ test('unexpected CLI execution approval fails closed', async () => {
   const chunks = await run('approval')
   assert.deepEqual(chunks, [{ type: 'finish', reason: { kind: 'stop' } }])
 })
+
+test('offer priority only where the CLI advertises it', async () => {
+  const { reasoningOptions } = await import('../adapter.js')
+  const m = {
+    defaultReasoningEffort: 'medium',
+    supportedReasoningEfforts: [
+      { reasoningEffort: 'low' },
+      { reasoningEffort: 'medium' },
+    ],
+  }
+  const ids = (m) => reasoningOptions(m).efforts.map((x) => x.id)
+  assert.deepEqual(ids(m), ['low', 'medium'])
+  assert.deepEqual(ids({ ...m, serviceTiers: [{ id: 'priority' }] }), [
+    'low',
+    'medium',
+    'low-fast',
+    'medium-fast',
+  ])
+  assert.deepEqual(ids({ ...m, serviceTiers: [{ id: 'other' }] }), [
+    'low',
+    'medium',
+  ])
+  assert.equal(
+    reasoningOptions({ ...m, additionalSpeedTiers: ['fast'] }).defaultEffort,
+    'medium',
+  )
+})
+test('Fast and standard speed use explicit turn-local service tiers', async () => {
+  const { turnOptions } = await import('../adapter.js')
+  assert.deepEqual(turnOptions('high-fast'), {
+    effort: 'high',
+    serviceTierForTurn: 'priority',
+  })
+  assert.deepEqual(turnOptions('medium'), {
+    effort: 'medium',
+    serviceTierForTurn: 'default',
+  })
+  assert.equal(turnOptions().serviceTierForTurn, 'default')
+})
+test('send Fast and its normal reasoning id together over stdio', async () => {
+  process.env.TEST_CASE = 'priority'
+  const chunks = await Array.fromAsync(
+    generate({ ...options, reasoningEffort: 'low-fast' }),
+  )
+  assert.equal(chunks.at(-1).reason.kind, 'stop')
+})

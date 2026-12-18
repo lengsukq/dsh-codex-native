@@ -25,6 +25,37 @@ async function contexts() {
   }
   return windows
 }
+// Harness persists one effort id per session. Keep Fast paired with that selection.
+export function reasoningOptions(m) {
+  const base = m.supportedReasoningEfforts.map((e) => ({
+    id: e.reasoningEffort,
+    name: e.reasoningEffort,
+    description: e.description,
+  }))
+  const fast =
+    m.serviceTiers?.some((t) => t.id === 'priority') ??
+    m.additionalSpeedTiers?.includes('fast')
+  return {
+    defaultEffort: m.defaultReasoningEffort,
+    efforts: fast
+      ? [
+          ...base,
+          ...base.map((e) => ({
+            ...e,
+            id: e.id + '-fast',
+            name: e.name + ' · Fast',
+          })),
+        ]
+      : base,
+  }
+}
+export function turnOptions(effort) {
+  const fast = effort?.endsWith('-fast')
+  return {
+    effort: fast ? effort.slice(0, -5) : effort,
+    serviceTierForTurn: fast ? 'priority' : 'default',
+  }
+}
 export async function catalog(signal) {
   return usingClient(async (c) => {
     const models = [],
@@ -42,14 +73,7 @@ export async function catalog(signal) {
           inputModalities: m.inputModalities.filter((x) =>
             ['text', 'image'].includes(x),
           ),
-          reasoning: {
-            defaultEffort: m.defaultReasoningEffort,
-            efforts: m.supportedReasoningEfforts.map((e) => ({
-              id: e.reasoningEffort,
-              name: e.reasoningEffort,
-              description: e.description,
-            })),
-          },
+          reasoning: reasoningOptions(m),
         })
       }
       cursor = page.nextCursor
@@ -184,7 +208,7 @@ export async function* generate(o, attachments) {
     const { turn } = await c.call('turn/start', {
       threadId,
       input,
-      effort: o.reasoningEffort,
+      ...turnOptions(o.reasoningEffort),
     })
     reset()
     for await (const { method, params: p } of c.events) {

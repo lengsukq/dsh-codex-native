@@ -37,6 +37,12 @@ for await (const line of createInterface({ input: process.stdin })) {
     }
     globalThis.tool = p.dynamicTools[0]?.name
   }
+  if (
+    method === 'turn/start' &&
+    mode === 'priority' &&
+    (p.effort !== 'low' || p.serviceTierForTurn !== 'priority')
+  )
+    process.exit(3)
   if (method === 'turn/start') result = { turn: { id: 'turn' } }
   send({ id, result })
   if (method === 'turn/start') {

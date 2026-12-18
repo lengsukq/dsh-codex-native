@@ -1,6 +1,6 @@
 {
   "name": "dsh-codex-native",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "main": "bundle.js",
   "files": [
@@ -21,7 +21,9 @@
     "cordis.patch.yml",
     "locale",
     "docs/models.zh.png",
-    "LICENSE"
+    "LICENSE",
+    "docs/quick.zh.png",
+    "docs/fast.zh.png"
   ],
   "bin": {
     "dsh-codex-quota": "quota.js"

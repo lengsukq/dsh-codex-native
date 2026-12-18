@@ -3,6 +3,7 @@ import { register } from './index.js'
 export const name = 'dsh-codex-native'
 export const inject = ['llm']
 export const Config = z.object({
+  quickControls: z.boolean().default(false).volatile(),
   hiddenModels: z.array(z.string()).default([]).volatile(),
 })
 export function apply(ctx, config) {

@@ -30,13 +30,13 @@ Codex CLI 0.172.0 缺少所需的隔离接口。新版若无法确认工具隔�
 
 ## 快速安装
 
-**使用 Web 界面**。从 [Releases](https://github.com/lengsukq/dsh-codex-native/releases/latest) 下载名为 `dsh-codex-native-0.2.0.tgz` 的插件包。在「插件 → 添加插件」中选择或输入本地安装包的绝对路径。安装后，在「已安装插件」中确认 **Codex · ChatGPT** 已启用。远程部署可使用下方终端命令。
+**使用 Web 界面**。从 [Releases](https://github.com/lengsukq/dsh-codex-native/releases/latest) 下载名为 `dsh-codex-native-0.3.0.tgz` 的插件包。在「插件 → 添加插件」中选择或输入本地安装包的绝对路径。安装后，在「已安装插件」中确认 **Codex · ChatGPT** 已启用。远程部署可使用下方终端命令。
 
 **使用终端**。进入保存安装包的目录，按需安装到一个或两个配置。若已从界面安装 Web，跳过对应命令。
 
 ```sh
-dsh plugin --profile web add "$PWD/dsh-codex-native-0.2.0.tgz"
-dsh plugin --profile headless add "$PWD/dsh-codex-native-0.2.0.tgz"
+dsh plugin --profile web add "$PWD/dsh-codex-native-0.3.0.tgz"
+dsh plugin --profile headless add "$PWD/dsh-codex-native-0.3.0.tgz"
 ```
 
 如同时下载了 `SHA256SUMS`，可在安装前用 `shasum -a 256 -c SHA256SUMS` 校验。使用本地文件安装时，建议将安装包保存在固定目录，方便包管理器重新安装。
@@ -64,6 +64,18 @@ dsh plugin --profile headless add "$PWD/dsh-codex-native-0.2.0.tgz"
 ![Codex 模型可见性设置，包含逐模型开关、全部显示和保存更改](docs/models.zh.png)
 
 </details>
+
+## 思考强度与 Fast
+
+默认沿用 Harness 的模型菜单。要使用快捷面板，打开「插件 → 已安装插件 → Codex · ChatGPT」，开启「思考强度快捷面板」并保存。选中 Codex 后，点击输入框旁的滑杆图标；切换到其他提供商后入口自动隐藏。
+
+![思考强度快捷面板](docs/quick.zh.png) ![启用 Fast](docs/fast.zh.png)
+
+- 拖动滑杆或按左右方向键调节思考强度。档位数量、顺序与默认值来自当前模型。
+- 点击模型名称，在可见模型间切换。新模型支持时沿用当前档位，否则使用它的默认值。
+- 左上角闪电开启或关闭 Fast。只有 CLI 声明支持优先服务的模型才提供该选项。Fast 可能增加额度消耗，实际速度以服务端为准。
+- 右上角重置将当前模型恢复到默认思考强度并关闭 Fast。关闭快捷面板仅隐藏入口，不会清除已经选择的 Fast 档位。
+- 原生菜单仍可选择带「· Fast」的档位。Headless 例如使用 `reasoningEffort: medium-fast`。切回 `medium` 即为标准速度。插件将选择拆为思考强度和单轮服务层级，不写入 Codex CLI 全局配置。
 
 ## 权限
 
@@ -108,7 +120,7 @@ dsh headless --patch "$PWD/codex-model.yml" \
 将插件包解压到空目录，或在源码仓库根目录执行下方命令。快捷脚本使用 POSIX shell。模型与额度查询也能直接用 Node.js 执行。
 
 ```sh
-tar -xzf dsh-codex-native-0.2.0.tgz
+tar -xzf dsh-codex-native-0.3.0.tgz
 cd package
 PLUGIN="$PWD"
 ./dsh-codex models

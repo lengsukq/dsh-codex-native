@@ -105,7 +105,7 @@ export class Client {
   }
   async init() {
     await this.call('initialize', {
-      clientInfo: { name: 'dsh_codex', version: '0.2.0' },
+      clientInfo: { name: 'dsh_codex', version: '0.3.0' },
       capabilities: { experimentalApi: true },
     })
     this.send({ method: 'initialized' })
